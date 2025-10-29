@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Browser OS</title>
+<style>
+  /* Reset and basic styles */
+  * {
+    box-sizing: border-box;
+  }
+  body, html {
+    margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: url('https://wallpapercave.com/wp/wp2537137.jpg') no-repeat center center fixed;
+    background-size: cover;
+    overflow: hidden;
+    user-select: none;
+  }
+  #login-screen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.75);
+    display: flex; justify-content: center; align-items: center; color: white;
+    flex-direction: column;
+    z-index: 3000;
+  }
+  #login-box {
+    background: rgba(0,0,0,0.7);
+    border-radius: 8px;
+    padding: 30px;
+    box-shadow: 0 0 20px #000;
+    width: 320px;
+    text-align: center;
+  }
+  #login-box h1 {
+    margin-bottom: 20px;
+  }
+  #login-box input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+  }
+  #login-box button {
+    padding: 10px 0;
+    width: 100%;
+    background: #0078D7;
+    border: none;
+    border-radius: 4px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  #login-error {
+    color: #ff6b6b;
+    margin-top: 10px;
+    font-weight: bold;
+  }
+
+  /* Desktop */
+  #desktop {
+    display: none;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+  }
+
+  /* Desktop icons container */
+  #desktop-icons {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Desktop icon */
+  .desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: default;
+    color: white;
+    user-select: none;
+    width: 100px;
+  }
+  .desktop-icon img {
+    width: 64px;
+    height: 64px;
+    filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.9));
+  }
+  .desktop-icon span {
+    margin-top: 6px;
+    font-size: 14px;
+    text-align: center;
+    text-shadow: 0 0 4px black;
+    user-select: none;
+  }
+  .desktop-icon:hover {
+    background-color: rgba(0,120,215,0.5);
+    border-radius: 6px;
+  }
+
+  /* Taskbar */
+  #taskbar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 40px;
+    background: rgba(0,0,0,0.65);
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    user-select: none;
+    overflow-x: auto;
+  }
+
+  #start-button {
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    cursor: pointer;
+    margin-right: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #start-button img {
+    width: 24px;
+    height: 24px;
+    filter: drop-shadow(0 0 2px rgba(0,0,0,0.7));
+  }
+
+  #time-display {
+    margin-left: auto;
+    font-weight: bold;
+    font-size: 14px;
+    padding: 0 8px;
+    user-select: none;
+  }
+
+  /* Taskbar app buttons */
+  #taskbar-apps {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    max-width: calc(100% - 160px);
+  }
+  .taskbar-app-btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid transparent;
+    border-radius: 3px;
+    color: white;
+    padding: 0 8px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 100px;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .taskbar-app-btn.active {
+    background: rgba(255,255,255,0.35);
+    border-color: #0078D7;
+  }
+  .taskbar-app-btn img {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Start Menu */
+  #start-menu {
+    position: absolute;
+    bottom: 40px;
+    left: 10px;
+    width: 220px;
+    background: rgba(0,0,0,0.85);
+    color: white;
+    border-radius: 6px;
+    display: none;
+    flex-direction: column;
+    box-shadow: 0 0 10px black;
+    z-index: 1000;
+  }
+  #start-menu button, #start-menu .menu-item {
+    background: none;
+    border: none;
+    color: white;
+    padding: 12px 16px;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    font-size: 14px;
+  }
+  #start-menu button:hover, #start-menu .menu-item:hover {
+    background: #0078D7;
+  }
+  #logout-btn {
+    color: #ff6b6b;
+  }
+  #start-menu hr {
+    border: 0;
+    border-top: 1px solid #555;
+    margin: 6px 0;
+  }
+
+  /* Windows */
+  .window {
+    position: absolute;
+    background: white;
+    border-radius: 6px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    min-width: 320px;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    user-select: text;
+    z-index: 10;
+    overflow: hidden;
+  }
+  .window-header {
+    background: #0078D7;
+    color: white;
+    padding: 6px 10px;
+    cursor: move;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 6px 6px 0 0;
+    user-select: none;
+  }
+  .window-title {
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .window-title img {
+    width: 20px;
+    height: 20px;
+  }
+  .window-buttons button {
+    background: none;
+    border: none;
+    color: white;
+    font-weight: bold;
+    font-size: 20px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    border-radius: 4px;
+    line-height: 20px;
+  }
+  .window-buttons button:hover {
+    background: rgba(255,255,255,0.3);
+  }
+  .window-content {
+    flex: 1;
+    padding: 10px;
+    overflow: auto;
+    background: #f0f0f0;
+  }
+
+  /* Context Menu */
+  #context-menu {
+    position: absolute;
+    background: white;
+    border: 1px solid #ccc;
+    box-shadow: 2px 2px 6px rgba(0,0,0,0.2);
+    display: none;
+    z-index: 2000;
+    user-select: none;
+  }
+  #context-menu button {
+    background: none;
+    border: none;
+    padding: 8px 16px;
+    width: 150px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  #context-menu button:hover {
+    background: #0078D7;
+    color: white;
+  }
+
+  /* Calculator styles */
+  #calculator {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  #calc-display {
+    background: #222;
+    color: #0f0;
+    font-size: 24px;
+    padding: 10px;
+    text-align: right;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    font-family: monospace;
+    user-select: none;
+  }
+  #calc-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  #calc-buttons button {
+    padding: 15px;
+    font-size: 18px;
+    border: none;
+    border-radius: 4px;
+    background: #ddd;
+    cursor: pointer;
+    user-select: none;
+  }
+  #calc-buttons button:hover {
+    background: #bbb;
+  }
+
+  /* Notes app */
+  #notes-app textarea {
+    width: 100%;
+    height: 90%;
+    resize: none;
+    font-size: 16px;
+    padding: 8px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  /* Video/Photo player */
+  #media-player {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  #media-controls {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  #media-player video, #media-player img {
+    max-width: 100%;
+    max-height: 70%;
+    border-radius: 4px;
+  }
+  #media-list {
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+  }
+  #media-list img, #media-list video {
+    width: 80px;
+    height: 60px;
+    object-fit: cover;
+    cursor: pointer;
+    border-radius: 4px;
+    border: 2px solid transparent;
+  }
+  #media-list img.selected, #media-list video.selected {
+    border-color: #0078D7;
+  }
+
+  /* Simple Game styles */
+  #game {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-family: monospace;
+  }
+  #game p {
+    font-size: 18px;
+  }
+  #game input {
+    font-size: 16px;
+    padding: 6px;
+    width: 120px;
+    margin: 10px 0;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+  }
+  #game button {
+    padding: 8px 16px;
+    font-size: 16px;
+    border-radius: 4px;
+    border: none;
+    background: #0078D7;
+    color: white;
+    cursor: pointer;
+  }
+  #game button:hover {
+    background: #005a9e;
+  }
+
+  /* Music & Video Manager app */
+  #media-manager {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #media-manager label {
+    font-weight: bold;
+  }
+  #media-manager input[type="text"] {
+    width: 100%;
+    padding: 6px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+  }
+  #media-manager button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 4px;
+    background: #0078D7;
+    color: white;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  #media-manager button:hover {
+    background: #005a9e;
+  }
+  #media-list-manager {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  #media-list-manager ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  #media-list-manager li {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-bottom: 1px solid #ddd;
+    font-size: 14px;
+  }
+  #media-list-manager li button {
+    background: transparent;
+    border: none;
+    color: #d9534f;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  #media-list-manager li button:hover {
+    color: #a94442;
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen">
+  <div id="login-box" role="dialog" aria-labelledby="login-title" aria-modal="true">
+    <h1 id="login-title">Welcome to Browser OS</h1>
+    <input type="text" id="username" placeholder="Username" aria-label="Username" autocomplete="username" />
+    <input type="password" id="password" placeholder="Password" aria-label="Password" autocomplete="current-password" />
+    <button id="login-btn">Login</button>
+    <div id="login-error" role="alert" aria-live="assertive"></div>
+  </div>
+</div>
+
+<!-- Desktop -->
+<div id="desktop" tabindex="0" aria-label="Desktop environment">
+
+  <!-- Desktop Icons -->
+  <div id="desktop-icons" role="list" aria-label="Desktop Icons">
+    <div tabindex="0" class="desktop-icon" role="listitem" aria-label="Calculator">
+      <img src="https://icons.iconarchive.com/icons/dtafalonso/android-l/128/Calculator-icon.png" alt="Calculator icon" />
+      <span>Calculator</span>
+    </div>
+    <div tabindex="0" class="desktop-icon" role="listitem" aria-label="Notes">
+      <img src="https://icons.iconarchive.com/icons/dtafalonso/android-l/128/Note-icon.png" alt="Notes icon" />
+      <span>Notes</span>
+    </div>
+    <div tabindex="0" class="desktop-icon" role="listitem" aria-label="Photo & Video Player">
+      <img src="https://icons.iconarchive.com/icons/icons8/windows-8/128/Multimedia-Video-Player-icon.png" alt="Media Player icon" />
+      <span>Media Player</span>
+    </div>
+    <div tabindex="0" class="desktop-icon" role="listitem" aria-label="Number Guessing Game">
+      <img src="https://icons.iconarchive.com/icons/custom-icon-design/flatastic-2/128/game-controller-icon.png" alt="Game icon" />
+      <span>Number Game</span>
+    </div>
+    <div tabindex="0" class="desktop-icon" role="listitem" aria-label="Recycle Bin">
+      <img src="https://icons.iconarchive.com/icons/oxygen-icons.org/oxygen/128/Places-user-trash-full-icon.png" alt="Recycle Bin icon" />
+      <span>Recycle Bin</span>
+    </div>
+    <div tabindex="0" class="desktop-icon" role="listitem" aria-label="My Computer">
+      <img src="https://icons.iconarchive.com/icons/oxygen-icons.org/oxygen/128/Devices-computer-icon.png" alt="My Computer icon" />
+      <span>My Computer</span>
+    </div>
+  </div>
+
+  <!-- Start Menu -->
+  <nav id="start-menu" aria-label="Start Menu">
+    <button class="menu-item" id="about-os">About Browser OS</button>
+    <button class="menu-item" id="settings">Settings</button>
+    <button class="menu-item" id="media-manager-btn">Music & Video Manager</button>
+    <hr />
+    <button id="logout-btn">Log Out</button>
+  </nav>
+
+  <!-- Taskbar -->
+  <div id="taskbar" role="navigation" aria-label="Taskbar">
+    <button id="start-button" aria-haspopup="true" aria-controls="start-menu" aria-expanded="false" aria-label="Start Menu Button" title="Start Menu">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/5/5f/Windows_logo_-_2012.svg" alt="Windows Logo" />
+    </button>
+    <div id="taskbar-apps" aria-label="Open Applications"></div>
+    <div id="time-display" aria-live="polite" aria-atomic="true" aria-label="Current time"></div>
+  </div>
+
+</div>
+
+<!-- Context Menu -->
+<div id="context-menu" role="menu" aria-hidden="true">
+  <button id="context-refresh" role="menuitem">Refresh</button>
+</div>
+
+<script>
+  // Hardcoded credentials for demo
+  const VALID_USERNAME = 'user';
+  const VALID_PASSWORD = 'pass';
+
+  // Elements
+  const loginScreen = document.getElementById('login-screen');
+  const desktop = document.getElementById('desktop');
+  const loginBtn = document.getElementById('login-btn');
+  const loginError = document.getElementById('login-error');
+  const usernameInput = document.getElementById('username');
+  const passwordInput = document.getElementById('password');
+  const startButton = document.getElementById('start-button');
+  const startMenu = document.getElementById('start-menu');
+  const timeDisplay = document.getElementById('time-display');
+  const contextMenu = document.getElementById('context-menu');
+  const contextRefresh = document.getElementById('context-refresh');
+  const logoutBtn = document.getElementById('logout-btn');
+  const desktopIcons = document.getElementById('desktop-icons');
+  const aboutBtn = document.getElementById('about-os');
+  const settingsBtn = document.getElementById('settings');
+  const mediaManagerBtn = document.getElementById('media-manager-btn');
+  const taskbarApps = document.getElementById('taskbar-apps');
+
+  // State
+  let windows = [];
+  let zIndexCounter = 10;
+
+  // Media library state for photos and videos
+  let mediaLibrary = {
+    photos: [
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/320px-PNG_transparency_demonstration_1.png',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Google-flutter-logo.png/320px-Google-flutter-logo.png'
+    ],
+    videos: [
+      'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm',
+      'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/bee.webm'
+    ]
+  };
+
+  // Login function
+  loginBtn.addEventListener('click', () => {
+    const user = usernameInput.value.trim();
+    const pass = passwordInput.value;
+    if(user === VALID_USERNAME && pass === VALID_PASSWORD) {
+      loginScreen.style.display = 'none';
+      desktop.style.display = 'block';
+      usernameInput.value = '';
+      passwordInput.value = '';
+      loginError.textContent = '';
+      startButton.focus();
+      updateTime();
+      setInterval(updateTime, 1000);
+    } else {
+      loginError.textContent = 'Invalid username or password.';
+    }
+  });
+
+  // Enter key login support
+  [usernameInput, passwordInput].forEach(input => {
+    input.addEventListener('keydown', e => {
+      if(e.key === 'Enter') loginBtn.click();
+    });
+  });
+
+  // Logout
+  logoutBtn.addEventListener('click', () => {
+    // Close all windows
+    windows.forEach(w => w.close());
+    windows = [];
+    desktop.style.display = 'none';
+    loginScreen.style.display = 'flex';
+    startMenu.style.display = 'none';
+    startButton.setAttribute('aria-expanded', 'false');
+    clearTaskbar();
+  });
+
+  // Start menu toggle
+  startButton.addEventListener('click', () => {
+    if(startMenu.style.display === 'flex') {
+      closeStartMenu();
+    } else {
+      openStartMenu();
+    }
+  });
+
+  function openStartMenu() {
+    startMenu.style.display = 'flex';
+    startButton.setAttribute('aria-expanded', 'true');
+  }
+  function closeStartMenu() {
+    startMenu.style.display = 'none';
+    startButton.setAttribute('aria-expanded', 'false');
+  }
+
+  // Close start menu when clicking outside
+  document.addEventListener('click', e => {
+    if(!startMenu.contains(e.target) && e.target !== startButton) {
+      closeStartMenu();
+    }
+  });
+
+  // Context menu on desktop
+  desktop.addEventListener('contextmenu', e => {
+    if(e.target.closest('.desktop-icon')) return; // Ignore if right-click on icon
+    e.preventDefault();
+    openContextMenu(e.pageX, e.pageY);
+  });
+
+  document.addEventListener('click', () => {
+    contextMenu.style.display = 'none';
+    contextMenu.setAttribute('aria-hidden', 'true');
+  });
+
+  contextRefresh.addEventListener('click', () => {
+    location.reload();
+  });
+
+  function openContextMenu(x, y) {
+    contextMenu.style.display = 'block';
+    contextMenu.style.top = y + 'px';
+    contextMenu.style.left = x + 'px';
+    contextMenu.setAttribute('aria-hidden', 'false');
+  }
+
+  // Time display update
+  function updateTime() {
+    const now = new Date();
+    timeDisplay.textContent = now.toLocaleTimeString();
+  }
+
+  // Window management
+  class WindowApp {
+    constructor(title, contentHtml, width = 400, height = 300, iconUrl = null) {
+      this.title = title;
+      this.width = width;
+      this.height = height;
+      this.iconUrl = iconUrl;
+      this.isVisible = true;
+      this.createWindow(contentHtml);
+      this.createTaskbarButton();
+    }
+
+    createWindow(contentHtml) {
+      this.win = document.createElement('div');
+      this.win.classList.add('window');
+      this.win.style.width = this.width + 'px';
+      this.win.style.height = this.height + 'px';
+      this.win.style.top = '50px';
+      this.win.style.left = '50px';
+      this.win.style.zIndex = ++zIndexCounter;
+
+      // Header
+      const header = document.createElement('div');
+      header.classList.add('window-header');
+      header.setAttribute('role', 'banner');
+      header.setAttribute('aria-label', `${this.title} window header`);
+      this.win.appendChild(header);
+
+      // Title with icon if any
+      const titleElem = document.createElement('div');
+      titleElem.classList.add('window-title');
+      if(this.iconUrl) {
+        const iconImg = document.createElement('img');
+        iconImg.src = this.iconUrl;
+        iconImg.alt = '';
+        titleElem.appendChild(iconImg);
+      }
+      titleElem.appendChild(document.createTextNode(this.title));
+      header.appendChild(titleElem);
+
+      // Buttons
+      const buttons = document.createElement('div');
+      buttons.classList.add('window-buttons');
+      header.appendChild(buttons);
+
+      // Close button
+      const closeBtn = document.createElement('button');
+      closeBtn.setAttribute('aria-label', 'Close window');
+      closeBtn.innerHTML = '&times;';
+      buttons.appendChild(closeBtn);
+
+      closeBtn.addEventListener('click', () => this.close());
+
+      // Content
+      const content = document.createElement('div');
+      content.classList.add('window-content');
+      content.innerHTML = contentHtml;
+      this.win.appendChild(content);
+
+      desktop.appendChild(this.win);
+      this.contentElem = content;
+
+      // Dragging
+      this.dragging = false;
+      header.addEventListener('mousedown', e => {
+        this.dragging = true;
+        this.dragOffsetX = e.clientX - this.win.offsetLeft;
+        this.dragOffsetY = e.clientY - this.win.offsetTop;
+        this.bringToFront();
+      });
+      document.addEventListener('mouseup', () => {
+        this.dragging = false;
+      });
+      document.addEventListener('mousemove', e => {
+        if(this.dragging) {
+          let x = e.clientX - this.dragOffsetX;
+          let y = e.clientY - this.dragOffsetY;
+          // Keep window inside desktop bounds
+          x = Math.max(0, Math.min(x, window.innerWidth - this.win.offsetWidth));
+          y = Math.max(0, Math.min(y, window.innerHeight - this.win.offsetHeight - 40)); // 40 = taskbar height
+          this.win.style.left = x + 'px';
+          this.win.style.top = y + 'px';
+        }
+      });
+
+      // Focus on click
+      this.win.addEventListener('mousedown', () => this.bringToFront());
+
+      // Save reference
+      windows.push(this);
+    }
+
+    bringToFront() {
+      zIndexCounter++;
+      this.win.style.zIndex = zIndexCounter;
+    }
+
+    createTaskbarButton() {
+      this.taskbarBtn = document.createElement('button');
+      this.taskbarBtn.classList.add('taskbar-app-btn');
+      this.taskbarBtn.setAttribute('aria-label', this.title);
+      this.taskbarBtn.setAttribute('title', this.title);
+      if(this.iconUrl) {
+        const iconImg = document.createElement('img');
+        iconImg.src = this.iconUrl;
+        iconImg.alt = '';
+        this.taskbarBtn.appendChild(iconImg);
+      }
+      const textSpan = document.createElement('span');
+      textSpan.textContent = this.title;
+      this.taskbarBtn.appendChild(textSpan);
+      taskbarApps.appendChild(this.taskbarBtn);
+      this.updateTaskbarActive(true);
+
+      this.taskbarBtn.addEventListener('click', () => {
+        if(this.isVisible) {
+          this.win.style.display = 'none';
+          this.isVisible = false;
+          this.updateTaskbarActive(false);
+        } else {
+          this.win.style.display = 'flex';
+          this.isVisible = true;
+          this.bringToFront();
+          this.updateTaskbarActive(true);
+        }
+      });
+    }
+
+    updateTaskbarActive(active) {
+      if(active) {
+        this.taskbarBtn.classList.add('active');
+      } else {
+        this.taskbarBtn.classList.remove('active');
+      }
+    }
+
+    close() {
+      if(this.win) {
+        desktop.removeChild(this.win);
+        windows = windows.filter(w => w !== this);
+        if(this.taskbarBtn) {
+          taskbarApps.removeChild(this.taskbarBtn);
+        }
+      }
+    }
+
+    getContentElement() {
+      return this.contentElem;
+    }
+  }
+
+  // Apps implementation
+
+  // Calculator app
+  function createCalculatorApp() {
+    const iconUrl = 'https://icons.iconarchive.com/icons/dtafalonso/android-l/128/Calculator-icon.png';
+    const calcHTML = `
+      <div id="calculator" role="application" aria-label="Calculator">
+        <div id="calc-display" aria-live="polite" aria-atomic="true">0</div>
+        <div id="calc-buttons">
+          <button data-val="7">7</button>
+          <button data-val="8">8</button>
+          <button data-val="9">9</button>
+          <button data-val="/" aria-label="Divide">÷</button>
+          <button data-val="4">4</button>
+          <button data-val="5">5</button>
+          <button data-val="6">6</button>
+          <button data-val="*" aria-label="Multiply">×</button>
+          <button data-val="1">1</button>
+          <button data-val="2">2</button>
+          <button data-val="3">3</button>
+          <button data-val="-" aria-label="Subtract">−</button>
+          <button data-val="0">0</button>
+          <button data-val=".">.</button>
+          <button id="calc-clear" aria-label="Clear">C</button>
+          <button data-val="+" aria-label="Add">+</button>
+          <button id="calc-equals" style="grid-column: span 4; background:#0078D7; color:white;">=</button>
+        </div>
+      </div>
+    `;
+    const win = new WindowApp('Calculator', calcHTML, 320, 400, iconUrl);
+
+    const display = win.getContentElement().querySelector('#calc-display');
+    const buttons = win.getContentElement().querySelectorAll('#calc-buttons button');
+    let currentInput = '';
+    let lastResult = null;
+
+    function updateDisplay(val) {
+      display.textContent = val;
+    }
+    function clear() {
+      currentInput = '';
+      updateDisplay('0');
+    }
+    function calculate() {
+      try {
+        let exp = currentInput.replace(/×/g, '*').replace(/÷/g, '/');
+        if(!/^[0-9+\-*/.() ]+$/.test(exp)) {
+          updateDisplay('Error');
+          return;
+        }
+        let result = Function('"use strict";return (' + exp + ')')();
+        if(result === Infinity || result === -Infinity || isNaN(result)) {
+          updateDisplay('Error');
+          return;
+        }
+        lastResult = result;
+        updateDisplay(result);
+        currentInput = result.toString();
+      } catch {
+        updateDisplay('Error');
+      }
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.val;
+        if(btn.id === 'calc-clear') {
+          clear();
+          return;
+        }
+        if(btn.id === 'calc-equals') {
+          calculate();
+          return;
+        }
+        if(val) {
+          if(val === '.' && currentInput.endsWith('.')) return;
+          currentInput += val;
+          updateDisplay(currentInput);
+        }
+      });
+    });
+
+    clear();
+  }
+
+  // Notes app
+  function createNotesApp() {
+    const iconUrl = 'https://icons.iconarchive.com/icons/dtafalonso/android-l/128/Note-icon.png';
+    const appId = 'notes-app';
+    const notesHTML = `
+      <div id="${appId}" role="application" aria-label="Notes Application">
+        <textarea placeholder="Write your notes here..." aria-label="Notes area"></textarea>
+      </div>
+    `;
+    const win = new WindowApp('Notes', notesHTML, 400, 350, iconUrl);
+    const textarea = win.getContentElement().querySelector('textarea');
+
+    const savedNotes = localStorage.getItem('browserOS_notes');
+    if(savedNotes) textarea.value = savedNotes;
+
+    textarea.addEventListener('input', () => {
+      localStorage.setItem('browserOS_notes', textarea.value);
+    });
+  }
+
+  // Media player app (photos and videos)
+  function createMediaApp() {
+    const iconUrl = 'https://icons.iconarchive.com/icons/icons8/windows-8/128/Multimedia-Video-Player-icon.png';
+
+    function buildMediaHTML() {
+      return `
+        <div id="media-player" role="application" aria-label="Photo and Video Player">
+          <div id="media-display">
+            <img src="${mediaLibrary.photos[0] || ''}" alt="Photo preview" />
+          </div>
+          <div id="media-list" aria-label="Media list">
+            ${mediaLibrary.photos.map((url, i) => `<img src="${url}" tabindex="0" role="button" aria-pressed="false" data-type="photo" data-index="${i}" alt="Photo ${i+1}"/>`).join('')}
+            ${mediaLibrary.videos.map((url, i) => `<video tabindex="0" role="button" aria-pressed="false" data-type="video" data-index="${i}" width="80" height="60" muted>
+              <source src="${url}" type="video/webm" />
+              Your browser does not support the video tag.
+            </video>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const win = new WindowApp('Photo & Video Player', buildMediaHTML(), 500, 400, iconUrl);
+    const mediaDisplay = win.getContentElement().querySelector('#media-display');
+    const mediaList = win.getContentElement().querySelector('#media-list');
+
+    function clearSelection() {
+      mediaList.querySelectorAll('img, video').forEach(el => {
+        el.classList.remove('selected');
+        el.setAttribute('aria-pressed', 'false');
+        if(el.tagName === 'VIDEO') el.pause();
+      });
+    }
+
+    function refreshMediaList() {
+      mediaList.innerHTML = '';
+      mediaList.insertAdjacentHTML('beforeend',
+        mediaLibrary.photos.map((url, i) => `<img src="${url}" tabindex="0" role="button" aria-pressed="false" data-type="photo" data-index="${i}" alt="Photo ${i+1}"/>`).join('') +
+        mediaLibrary.videos.map((url, i) => `<video tabindex="0" role="button" aria-pressed="false" data-type="video" data-index="${i}" width="80" height="60" muted>
+          <source src="${url}" type="video/webm" />
+          Your browser does not support the video tag.
+        </video>`).join('')
+      );
+      attachMediaHandlers();
+    }
+
+    function attachMediaHandlers() {
+      mediaList.querySelectorAll('img, video').forEach(el => {
+        el.addEventListener('click', () => {
+          clearSelection();
+          el.classList.add('selected');
+          el.setAttribute('aria-pressed', 'true');
+          if(el.dataset.type === 'photo') {
+            mediaDisplay.innerHTML = `<img src="${el.src}" alt="Photo preview" />`;
+          } else if(el.dataset.type === 'video') {
+            mediaDisplay.innerHTML = `<video controls autoplay>
+              <source src="${el.querySelector('source').src}" type="video/webm" />
+              Your browser does not support the video tag.
+            </video>`;
+          }
+        });
+      });
+    }
+
+    // Select first photo or video by default
+    function selectDefault() {
+      const firstPhoto = mediaList.querySelector('img[data-type="photo"]');
+      const firstVideo = mediaList.querySelector('video[data-type="video"]');
+      if(firstPhoto) {
+        firstPhoto.classList.add('selected');
+        firstPhoto.setAttribute('aria-pressed', 'true');
+        mediaDisplay.innerHTML = `<img src="${firstPhoto.src}" alt="Photo preview" />`;
+      } else if(firstVideo) {
+        firstVideo.classList.add('selected');
+        firstVideo.setAttribute('aria-pressed', 'true');
+        mediaDisplay.innerHTML = `<video controls autoplay>
+          <source src="${firstVideo.querySelector('source').src}" type="video/webm" />
+          Your browser does not support the video tag.
+        </video>`;
+      } else {
+        mediaDisplay.innerHTML = `<p>No media available</p>`;
+      }
+    }
+
+    attachMediaHandlers();
+    selectDefault();
+
+    // Save a reference for external update
+    win.refreshMediaList = function() {
+      refreshMediaList();
+      selectDefault();
+    };
+  }
+
+  // Simple number guessing game app
+  function createGameApp() {
+    const iconUrl = 'https://icons.iconarchive.com/icons/custom-icon-design/flatastic-2/128/game-controller-icon.png';
+    const gameHTML = `
+      <div id="game" role="application" aria-label="Number Guessing Game">
+        <p>Guess a number between 1 and 100</p>
+        <input type="number" min="1" max="100" aria-label="Your guess" />
+        <button>Guess</button>
+        <p id="game-message" aria-live="polite"></p>
+        <button id="game-reset" style="margin-top: 15px; background:#ff6b6b;">Reset Game</button>
+      </div>
+    `;
+    const win = new WindowApp('Number Guessing Game', gameHTML, 350, 250, iconUrl);
+
+    const input = win.getContentElement().querySelector('input');
+    const guessBtn = win.getContentElement().querySelector('button:not(#game-reset)');
+    const message = win.getContentElement().querySelector('#game-message');
+    const resetBtn = win.getContentElement().querySelector('#game-reset');
+
+    let secretNumber;
+    let attempts;
+
+    function resetGame() {
+      secretNumber = Math.floor(Math.random() * 100) + 1;
+      attempts = 0;
+      message.textContent = '';
+      input.value = '';
+      input.disabled = false;
+      guessBtn.disabled = false;
+      input.focus();
+    }
+
+    guessBtn.addEventListener('click', () => {
+      const guess = Number(input.value);
+      if(!guess || guess < 1 || guess > 100) {
+        message.textContent = 'Please enter a valid number between 1 and 100.';
+        return;
+      }
+      attempts++;
+      if(guess === secretNumber) {
+        message.textContent = `Correct! You guessed it in ${attempts} attempt${attempts > 1 ? 's' : ''}.`;
+        input.disabled = true;
+        guessBtn.disabled = true;
+      } else if(guess < secretNumber) {
+        message.textContent = 'Too low! Try again.';
+      } else {
+        message.textContent = 'Too high! Try again.';
+      }
+      input.value = '';
+      input.focus();
+    });
+
+    resetBtn.addEventListener('click', resetGame);
+
+    resetGame();
+  }
+
+  // Music & Video Manager app
+  function createMediaManagerApp() {
+    const iconUrl = 'https://icons.iconarchive.com/icons/icons8/windows-8/128/Multimedia-Movie-icon.png';
+    const html = `
+      <div id="media-manager" role="application" aria-label="Music and Video Manager">
+        <label for="new-photo-url">Add Photo URL:</label>
+        <input type="text" id="new-photo-url" placeholder="Enter photo URL" aria-label="Add photo URL" />
+        <button id="add-photo-btn">Add Photo</button>
+
+        <label for="new-video-url">Add Video URL (webm):</label>
+        <input type="text" id="new-video-url" placeholder="Enter video URL" aria-label="Add video URL" />
+        <button id="add-video-btn">Add Video</button>
+
+        <div id="media-list-manager">
+          <h3>Photos</h3>
+          <ul id="photo-list"></ul>
+          <h3>Videos</h3>
+          <ul id="video-list"></ul>
+        </div>
+      </div>
+    `;
+    const win = new WindowApp('Music & Video Manager', html, 400, 450, iconUrl);
+
+    const photoInput = win.getContentElement().querySelector('#new-photo-url');
+    const videoInput = win.getContentElement().querySelector('#new-video-url');
+    const addPhotoBtn = win.getContentElement().querySelector('#add-photo-btn');
+    const addVideoBtn = win.getContentElement().querySelector('#add-video-btn');
+    const photoList = win.getContentElement().querySelector('#photo-list');
+    const videoList = win.getContentElement().querySelector('#video-list');
+
+    function renderLists() {
+      photoList.innerHTML = '';
+      videoList.innerHTML = '';
+      mediaLibrary.photos.forEach((url, i) => {
+        const li = document.createElement('li');
+        li.textContent = url;
+        const btn = document.createElement('button');
+        btn.title = 'Remove Photo';
+        btn.textContent = '×';
+        btn.addEventListener('click', () => {
+          mediaLibrary.photos.splice(i, 1);
+          renderLists();
+          refreshMediaPlayer();
+        });
+        li.appendChild(btn);
+        photoList.appendChild(li);
+      });
+      mediaLibrary.videos.forEach((url, i) => {
+        const li = document.createElement('li');
+        li.textContent = url;
+        const btn = document.createElement('button');
+        btn.title = 'Remove Video';
+        btn.textContent = '×';
+        btn.addEventListener('click', () => {
+          mediaLibrary.videos.splice(i, 1);
+          renderLists();
+          refreshMediaPlayer();
+        });
+        li.appendChild(btn);
+        videoList.appendChild(li);
+      });
+    }
+
+    addPhotoBtn.addEventListener('click', () => {
+      const url = photoInput.value.trim();
+      if(url) {
+        mediaLibrary.photos.push(url);
+        photoInput.value = '';
+        renderLists();
+        refreshMediaPlayer();
+      }
+    });
+
+    addVideoBtn.addEventListener('click', () => {
+      const url = videoInput.value.trim();
+      if(url) {
+        mediaLibrary.videos.push(url);
+        videoInput.value = '';
+        renderLists();
+        refreshMediaPlayer();
+      }
+    });
+
+    renderLists();
+
+    // Refresh media player if open
+    function refreshMediaPlayer() {
+      const mediaWin = windows.find(w => w.title === 'Photo & Video Player');
+      if(mediaWin && mediaWin.refreshMediaList) {
+        mediaWin.refreshMediaList();
+      }
+    }
+  }
+
+  // Recycle Bin app placeholder
+  function createRecycleBinApp() {
+    const iconUrl = 'https://icons.iconarchive.com/icons/oxygen-icons.org/oxygen/128/Places-user-trash-full-icon.png';
+    const content = `<p>Recycle Bin is empty.</p>`;
+    new WindowApp('Recycle Bin', content, 350, 250, iconUrl);
+  }
+
+  // My Computer app placeholder
+  function createMyComputerApp() {
+    const iconUrl = 'https://icons.iconarchive.com/icons/oxygen-icons.org/oxygen/128/Devices-computer-icon.png';
+    const content = `
+      <p><strong>My Computer</strong></p>
+      <p>This is a demo browser OS.</p>
+      <p>No real drives available.</p>
+    `;
+    new WindowApp('My Computer', content, 350, 250, iconUrl);
+  }
+
+  // Open app by name
+  function openApp(appName) {
+    // Check if already open, bring to front and restore if minimized
+    let existing = windows.find(w=>w.title.toLowerCase()===appName.toLowerCase());
+    if(existing) {
+      if(!existing.isVisible) {
+        existing.win.style.display = 'flex';
+        existing.isVisible = true;
+        existing.updateTaskbarActive(true);
+      }
+      existing.bringToFront();
+      return;
+    }
+
+    switch(appName) {
+      case 'calculator': createCalculatorApp(); break;
+      case 'notes': createNotesApp(); break;
+      case 'media': createMediaApp(); break;
+      case 'game': createGameApp(); break;
+      case 'media manager': createMediaManagerApp(); break;
+      case 'recycle bin': createRecycleBinApp(); break;
+      case 'my computer': createMyComputerApp(); break;
+      default: alert('App not found'); break;
+    }
+  }
+
+  // Double click desktop icons to open apps
+  desktopIcons.querySelectorAll('.desktop-icon').forEach(icon => {
+    icon.addEventListener('dblclick', () => {
+      const label = icon.querySelector('span').textContent.toLowerCase();
+      openApp(label);
+    });
+
+    // Also open app on Enter key
+    icon.addEventListener('keydown', e => {
+      if(e.key === 'Enter') {
+        icon.dispatchEvent(new Event('dblclick'));
+      }
+    });
+  });
+
+  // Start menu buttons
+  aboutBtn.addEventListener('click', () => {
+    closeStartMenu();
+    alert('Browser OS\nVersion 1.0\nCreated as a browser-based operating system demo.');
+  });
+
+  settingsBtn.addEventListener('click', () => {
+    closeStartMenu();
+    alert('Settings are not implemented yet.');
+  });
+
+  mediaManagerBtn.addEventListener('click', () => {
+    closeStartMenu();
+    openApp('media manager');
+  });
+
+  // Keyboard accessibility: close start menu on Escape
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape') {
+      closeStartMenu();
+    }
+  });
+
+  // Clear taskbar buttons (on logout)
+  function clearTaskbar() {
+    taskbarApps.innerHTML = '';
+  }
+</script>
+</body>
+</html>
